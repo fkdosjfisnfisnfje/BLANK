@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>cool stuff</title>
+    <script>
+    // Instantly change the title and favicon to disguise the tab
+    document.title = window.stealthTitle || "Classes | Google Classroom";
+    var favicon = document.querySelector("link[rel~='icon']") || document.createElement('link');
+    favicon.rel = 'icon';
+    favicon.href = window.stealthIcon || "https://ssl.gstatic.com/classroom/favicon.png";
+    document.head.appendChild(favicon);
+    </script>
+    <style>
+- {
+        box-sizing: border-box;
+    }
+
+    html {
+        background: #000;
+    }
+
+    html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 90px;
+    }
+
+    body {
+        color: #00ff41;
+        margin: 0;
+        min-height: 100vh;
+        background: #000;
+        font-family: "Courier New", Courier, monospace;
+        display: flex;
+        overflow-x: hidden;
+    }/* ---------- Lock Screen ---------- */
+
+    #lock-screen {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        transition: opacity .5s cubic-bezier(.2, .8, .2, 1), visibility .5s;
+    }
+
+    #lock-screen.unlocked {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .lock-container {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        max-width: 560px;
+        width: 100%;
+        padding: 0 24px;
+        animation: rise .8s cubic-bezier(.2, .8, .2, 1) backwards;
+    }
+
+    .lock-container h1 {
+        margin: 0 0 8px;
+        font-size: clamp(44px, 9vw, 96px);
+        font-weight: 900;
+        letter-spacing: -.04em;
+        line-height: 1;
+        color: #00ff41;
+        animation: shine 5s ease-in-out infinite;
+    }
+
+    @supports ((-webkit-background-clip: text) or(background-clip: text)) {
+        .lock-container h1 {
+            background: linear-gradient(110deg, #00ff41 35%, #006600 50%, #00ff41 65%);
+            background-size: 250% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    }
+
+    .lock-container .tagline {
+        color: rgba(0, 255, 65, 0.55);
+        font-size: 16px;
+        margin: 0 0 30px;
+    }
+
+    #password-form {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .lock-search-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+    }
+
+    .lock-search-wrap svg {
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 20px;
+        stroke: rgba(0, 255, 65, 0.55);
+        fill: none;
+        stroke-width: 2;
+        transition: stroke .2s;
+        pointer-events: none;
+    }
+
+    #passwordInput {
+        width: 100%;
+        padding: 18px 70px 18px 54px;
+        font-size: 17px;
+        color: #00ff41;
+        background: #000;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 999px;
+        outline: none;
+        transition: border-color .25s, box-shadow .25s cubic-bezier(.2, .8, .2, 1), transform .25s cubic-bezier(.2, .8, .2, 1);
+        text-align: center;
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    #passwordInput::placeholder {
+        color: rgba(0, 255, 65, 0.55);
+    }
+
+    #passwordInput:focus {
+        border-color: #00ff41;
+        box-shadow: 0 0 0 4px rgba(0, 255, 65, 0.12), 0 10px 40px rgba(0, 255, 65, 0.08);
+        transform: scale(1.015);
+    }
+
+    .lock-search-wrap:focus-within svg {
+        stroke: #00ff41;
+    }
+
+    #unlock-btn {
+        background: transparent;
+        color: #00ff41;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 999px;
+        padding: 12px 40px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .2s cubic-bezier(.2, .8, .2, 1), color .2s cubic-bezier(.2, .8, .2, 1), transform .2s cubic-bezier(.2, .8, .2, 1);
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    #unlock-btn:hover {
+        background: #00ff41;
+        color: #000;
+        transform: translateY(-2px);
+    }/* ---------- Flash Screen (Wrong Password) ---------- */
+
+    #flash-screen {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        color: #00ff41;
+        z-index: 20000;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        font: 900 clamp(24px, 8vw, 80px) "Courier New", Courier, monospace;
+        text-transform: uppercase;
+        letter-spacing: -.04em;
+        text-align: center;
+        padding: 20px;
+        animation: strobe 0.12s steps(1, end) infinite;
+    }
+
+    @keyframes strobe {
+        0% {
+            background: #000;
+            color: #00ff41;
+        }
+
+        50% {
+            background: #00ff41;
+            color: #000;
+        }
+
+        100% {
+            background: #000;
+            color: #00ff41;
+        }
+    }/* ---------- Blob Toggle (on Lock Screen) ---------- */
+
+    .blob-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        color: rgba(0, 255, 65, 0.55);
+        border: 1px solid rgba(0, 255, 65, 0.20);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font: 700 11px "Courier New", Courier, monospace;
+        cursor: pointer;
+        letter-spacing: .03em;
+        margin-top: 18px;
+        transition: background .2s cubic-bezier(.2, .8, .2, 1), color .2s, border-color .2s, transform .2s, box-shadow .2s;
+        user-select: none;
+    }
+
+    .blob-toggle .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(0, 255, 65, 0.30);
+        transition: background .2s, box-shadow .2s;
+    }
+
+    .blob-toggle:hover {
+        background: rgba(0, 255, 65, 0.10);
+        color: #00ff41;
+        border-color: rgba(0, 255, 65, 0.45);
+        transform: translateY(-1px);
+    }
+
+    .blob-toggle.on {
+        background: #00ff41;
+        color: #000;
+        border-color: #00ff41;
+        box-shadow: 0 6px 20px rgba(0, 255, 65, 0.25);
+    }
+
+    .blob-toggle.on .dot {
+        background: #000;
+        box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .blob-toggle .state {
+        opacity: .55;
+        font-weight: 400;
+        margin-left: 2px;
+    }/* ---------- AI Chat Overlay ---------- */
+
+    #ai-modal {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 15000;
+        display: none;
+        flex-direction: column;
+        height: 100vh;
+    }
+
+    .ai-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        border-bottom: 1px solid rgba(0, 255, 65, 0.25);
+        background: #000;
+    }
+
+    .ai-header h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 900;
+        color: #00ff41;
+    }
+
+    #closeAiBtn {
+        background: transparent;
+        color: #00ff41;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 8px;
+        padding: 8px 16px;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: 700;
+    }
+
+    #closeAiBtn:hover {
+        background: #00ff41;
+        color: #000;
+    }
+
+    .chat-box {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .chat-message {
+        max-width: 75%;
+        padding: 14px 18px;
+        border-radius: 12px;
+        font-size: 15px;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    .chat-message.user {
+        align-self: flex-end;
+        background: #00ff41;
+        color: #000;
+        border: 1px solid #00ff41;
+    }
+
+    .chat-message.ai {
+        align-self: flex-start;
+        background: #000;
+        color: #00ff41;
+        border: 1px solid rgba(0, 255, 65, 0.18);
+    }
+
+    .chat-input-area {
+        display: flex;
+        padding: 20px;
+        gap: 12px;
+        border-top: 1px solid rgba(0, 255, 65, 0.18);
+        background: #000;
+    }
+
+    #chatInput {
+        flex: 1;
+        padding: 16px;
+        font-size: 16px;
+        color: #00ff41;
+        background: #000;
+        border: 1px solid rgba(0, 255, 65, 0.18);
+        border-radius: 10px;
+        outline: none;
+        font-family: inherit;
+    }
+
+    #chatInput:focus {
+        border-color: #00ff41;
+    }
+
+    #sendBtn {
+        padding: 16px 24px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #000;
+        background: #00ff41;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background .2s, color .2s;
+        font-family: inherit;
+    }
+
+    #sendBtn:hover {
+        background: #00cc33;
+    }/* ---------- Sidebar (A–Z jump) ---------- */
+
+    .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 72px;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(12px);
+        border-right: 1px solid rgba(0, 255, 65, 0.25);
+        padding: 16px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow-y: auto;
+        z-index: 1000;
+        scrollbar-width: thin;
+        scrollbar-color: #080 transparent;
+    }
+
+    .sidebar-btn {
+        background: transparent;
+        color: #00ff41;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        min-height: 40px;
+        font: 700 16px "Courier New", Courier, monospace;
+        cursor: pointer;
+        transition: background .2s cubic-bezier(.2, .8, .2, 1), color .2s cubic-bezier(.2, .8, .2, 1), transform .2s cubic-bezier(.2, .8, .2, 1), border-color .2s;
+    }
+
+    .sidebar-btn:hover {
+        background: #00ff41;
+        color: #000;
+        transform: translateX(3px);
+    }
+
+    .sidebar-btn:focus-visible {
+        outline: 2px solid #00ff41;
+        outline-offset: 2px;
+    }
+
+    .sidebar-btn.empty {
+        opacity: .25;
+        cursor: default;
+    }
+
+    .sidebar-btn.empty:hover {
+        background: transparent;
+        color: #00ff41;
+        transform: none;
+    }/* ---------- Main ---------- */
+
+    .main-content {
+        position: relative;
+        z-index: 1;
+        margin-left: 72px;
+        flex: 1;
+        padding: 56px 24px 96px;
+        min-width: 0;
+    }
+
+    header {
+        max-width: 900px;
+        margin: 0 auto 40px;
+        text-align: center;
+    }
+
+    h1 {
+        margin: 0 0 8px;
+        font-size: clamp(44px, 9vw, 96px);
+        font-weight: 900;
+        letter-spacing: -.04em;
+        line-height: 1;
+        color: #00ff41;
+        animation: shine 5s ease-in-out infinite;
+    }
+
+    @supports ((-webkit-background-clip: text) or(background-clip: text)) {
+        h1 {
+            background: linear-gradient(110deg, #00ff41 35%, #006600 50%, #00ff41 65%);
+            background-size: 250% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    }
+
+    @keyframes shine {
+        0%, 100% {
+            background-position: 100% 0;
+        }
+
+        50% {
+            background-position: 0 0;
+        }
+    }
+
+    .tagline {
+        color: rgba(0, 255, 65, 0.55);
+        font-size: 16px;
+        margin: 0 0 22px;
+    }
+
+    .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 28px;
+    }
+
+    .links a {
+        color: #00ff41;
+        text-decoration: none;
+        font-size: 14px;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 999px;
+        padding: 8px 16px;
+        transition: background .2s cubic-bezier(.2, .8, .2, 1), color .2s cubic-bezier(.2, .8, .2, 1), transform .2s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .links a:hover {
+        background: #00ff41;
+        color: #000;
+        transform: translateY(-2px);
+    }/* ---------- Search ---------- */
+
+    .search-wrap {
+        position: relative;
+        max-width: 560px;
+        margin: 0 auto;
+    }
+
+    .search-wrap svg {
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 20px;
+        stroke: rgba(0, 255, 65, 0.55);
+        fill: none;
+        stroke-width: 2;
+        transition: stroke .2s;
+        pointer-events: none;
+    }
+
+    #searchInput {
+        width: 100%;
+        padding: 18px 70px 18px 54px;
+        font-size: 17px;
+        color: #00ff41;
+        background: #000;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 999px;
+        outline: none;
+        transition: border-color .25s, box-shadow .25s cubic-bezier(.2, .8, .2, 1), transform .25s cubic-bezier(.2, .8, .2, 1);
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    #searchInput::placeholder {
+        color: rgba(0, 255, 65, 0.55);
+    }
+
+    #searchInput:focus {
+        border-color: #00ff41;
+        box-shadow: 0 0 0 4px rgba(0, 255, 65, 0.12), 0 10px 40px rgba(0, 255, 65, 0.08);
+        transform: scale(1.015);
+    }
+
+    .search-wrap:focus-within svg {
+        stroke: #00ff41;
+    }
+
+    .kbd {
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        color: rgba(0, 255, 65, 0.55);
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 6px;
+        padding: 3px 8px;
+        pointer-events: none;
+        transition: opacity .2s;
+    }
+
+    .search-wrap:focus-within .kbd {
+        opacity: 0;
+    }
+
+    #lolbutton {
+        display: block;
+        margin: 16px auto 0;
+        background: transparent;
+        color: rgba(0, 255, 65, 0.55);
+        border: 1px dashed rgba(0, 255, 65, 0.25);
+        border-radius: 999px;
+        padding: 8px 18px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: color .2s, border-color .2s, background .2s;
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    #lolbutton:hover {
+        color: #000;
+        background: #00ff41;
+        border-color: #00ff41;
+    }/* ---------- Sections & game buttons ---------- */
+
+    #sections-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .letter-section {
+        margin-bottom: 48px;
+        min-height: 80px;
+    }
+
+    .letter-section.empty {
+        opacity: .35;
+    }
+
+    .letter-header {
+        font-size: 44px;
+        font-weight: 900;
+        letter-spacing: -.03em;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid rgba(0, 255, 65, 0.25);
+        position: relative;
+    }
+
+    .letter-header::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        height: 2px;
+        width: 48px;
+        background: #00ff41;
+        transition: width .5s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .letter-section:hover .letter-header::after {
+        width: 140px;
+    }
+
+    .buttons-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 10px;
+    }
+
+    input[type="button"] {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        padding: 16px 18px;
+        font: 500 15px "Courier New", Courier, monospace;
+        text-align: left;
+        color: #00ff41;
+        background: #000;
+        border: 1px solid rgba(0, 255, 65, 0.25);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: color .3s cubic-bezier(.2, .8, .2, 1), border-color .3s, transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s cubic-bezier(.2, .8, .2, 1);
+        z-index: 0;
+    }
+
+    input[type="button"]:hover {
+        color: #000;
+        border-color: #00ff41;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0, 255, 65, 0.12);
+        background: #00ff41;
+    }
+
+    input[type="button"]:active {
+        transform: translateY(0) scale(.98);
+    }
+
+    input[type="button"]:focus-visible {
+        outline: 2px solid #00ff41;
+        outline-offset: 3px;
+    }
+
+    .empty-message {
+        color: rgba(0, 255, 65, 0.55);
+        font-style: italic;
+        padding: 16px 0;
+    }/* page-load reveal,one orchestrated moment */
+
+    header > * {
+        animation: rise .8s cubic-bezier(.2, .8, .2, 1) backwards;
+    }
+
+    header > *:nth-child(2) {
+        animation-delay: .1s;
+    }
+
+    header > *:nth-child(3) {
+        animation-delay: .2s;
+    }
+
+    header > *:nth-child(4) {
+        animation-delay: .3s;
+    }
+
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #080;
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #000;
+    }
+
+    @media (max-width: 768px) {
+        .sidebar {
+            width: 52px;
+            padding: 12px 6px;
+        }
+
+        .sidebar-btn {
+            min-height: 34px;
+            font-size: 14px;
+        }
+
+        .main-content {
+            margin-left: 52px;
+            padding: 36px 14px 72px;
+        }
+
+        .kbd {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+
+        h1 {
+            -webkit-text-fill-color: #00ff41;
+        }
+    }
+    </style>
+</head>
+<body>
+    <div id="lock-screen">
+        <div class="lock-container">
+            <h1>cool stuff</h1>
+            <p class="tagline">idk man this was like too ez</p>
+            <form id="password-form" autocomplete="off">
+                <div class="lock-search-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        <rect x="5" y="11" width="14" height="10" rx="2"/>
+                    </svg>
+                    <input type="password" placeholder="Password..." id="passwordInput" aria-label="Password">
+                </div>
+                <button type="submit" id="unlock-btn">Unlock</button>
+            </form>
+        </div>
+    </div>
+    <div id="flash-screen">nice try, buddy</div>
+    <div id="ai-modal">
+        <div class="ai-header">
+            <h1>AI Assistant</h1>
+            <button id="closeAiBtn">Close X</button>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Send a message...">
+            <button id="sendBtn">Send</button>
+        </div>
+    </div>
+    <nav class="sidebar" id="sidebar" aria-label="Jump to letter"></nav>
+    <main class="main-content">
+        <header>
+            <h1>cool stuff</h1>
+            <p class="tagline">idk man this was like too ez</p>
+            <div class="links">
+                <a href="https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/" target="_blank" rel="noopener">Google Doc</a>
+                <a href="https://discord.gg/rmVsAqkpkA" target="_blank" rel="noopener">Join the Discord</a>
+                <button type="button" id="blob-toggle" class="blob-toggle" aria-pressed="false">
+                    <span class="dot"></span>
+                    <span class="text">blob: mode</span>
+                    <span class="state">(off = about:blank)</span>
+                </button>
+            </div>
+            <div>
+                <div class="search-wrap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="M20 20l-3.5-3.5"/>
+                    </svg>
+                    <input type="text" placeholder="Search files..." id="searchInput" autocomplete="off" aria-label="Search files">
+                    <span class="kbd">/</span>
+                </div>
+                <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/searchbut.js"></script>
+                <button id="lolbutton" onclick="const script = document.createElement('script');script.src = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@latest/game.js';document.body.appendChild(script);">Not loading? Click to load</button>
+            </div>
+        </header>
+        <div id="favorites-container" style="max-width: 900px; margin: 0 auto 48px;">
+            <div class="letter-section">
+                <div class="letter-header">Favorites</div>
+                <div class="buttons-container">
+                    <input type="button" value="clbasketrandomgood">
+                    <input type="button" value="clworldshardestgame">
+                    <input type="button" value="clpolytrackbutnotflagged">
+                    <input type="button" value="clsnowrider">
+                    <input type="button" value="clslope">
+                    <input type="button" value="Storm0S" id="stormos-btn">
+                    <input type="button" value="Aero" id="aero-btn">
+                    <input type="button" value="Yahiazakiz OS" id="yahiazakiz-btn">
+                </div>
+            </div>
+        </div>
+        <div id="videos-container" style="max-width: 900px; margin: 0 auto 48px;">
+            <div class="letter-section">
+                <div class="letter-header">Videos</div>
+                <div class="buttons-container">
+                    <input type="button" value="Spider Man: No Way Home" data-video-id="1FxR3-TXC9gB1e2rve9NgRLTXpOi7QPZh">
+                    <input type="button" value="Spider Man: Far From Home" data-video-id="1XhQxQj2wvD5agrGeCuer4ps6BpKki7tA">
+                    <input type="button" value="Spider Man: Brand New Day" data-video-id="1ksQdG-IRtDpR2vWG0EBMixX3lGSeeHPw">
+                    <input type="button" value="Sonic The Hedgehog" data-video-id="1V_aUemsTNdRtfdBG-VtL3NgqfOYQkL6u">
+                    <input type="button" value="Sonic The Hedgehog 2" data-video-id="1AUKlDQqw3sC4iyFnHQDltnbexcICcC57">
+                    <input type="button" value="Sonic The Hedgehog 3" data-video-id="1Y2fUJ08CwDJyy1qLayyZ71idOCLl7NNf">
+                    <input type="button" value="Super Mario Brothers" data-video-id="1eXLQRht7JDIpDIazSPDO997LuxjJMbDk">
+                    <input type="button" value="Super Mario Galaxy" data-video-id="1oc4hmLiAf2eYt58OAvYwUbT0VN7azNp5">
+                    <input type="button" value="The Minecraft Movie" data-video-id="1xcELA97_uqvpbJk0IfWxEaZ48hgAYDvq">
+                    <input type="button" value="Spider Man: Into the Spiderverse" data-video-id="1zn7TEODnYDaGDh-iwiJDLIkGHjdY6w1N">
+                    <input type="button" value="Spider Man: Across the Spiderverse" data-video-id="1Ur162mGSaTfdF7n3mF2YUVp18rxeYlzl">
+                    <input type="button" value="Deadpool" data-video-id="1T0SM3MZD1JMclUKFUtIeNLcDp1MwWrcA">
+                    <input type="button" value="Deadpool 2" data-video-id="1NU-ff9T1T0bfJhBraSMDrFIzt7mhuYSE">
+                    <input type="button" value="Deadpool x Wolverine" data-video-id="1hxDm7tnTCj3YZllcysgYgOhreJ5KW8yH">
+                    <input type="button" value="Avengers" data-video-id="18faQJGmzwOI5Pjt9qW-AahijMCK9s-Z7">
+                    <input type="button" value="Avengers: Age Of Ultron" data-video-id="1x1s_4z7_XkK9wNDPLj53eUt_4XiNiW19">
+                    <input type="button" value="Avengers: Infinity War" data-video-id="1cBNgNVFObElHUN1yiidDUJebBuvIBSQj">
+                    <input type="button" value="Avengers: Endgame" data-video-id="1AS5nayoTEsHTtDT2l9D34NfXQpnKz46X">
+                    <input type="button" value="Cars" data-video-id="1Yck5Z1oT-VNnciYSZZkn3bqXfeKKk0zS">
+                    <input type="button" value="Cars 2" data-video-id="1GN8QJ7xk2vEOkzdGx2Qow31tRS8Y7j6Y">
+                    <input type="button" value="Cars 3" data-video-id="16GvURZXT5yokHSUSC3w67xWsj2u5w4s1">
+                    <input type="button" value="Backrooms" data-video-id="1kDyfz-hgu3C9Bo481hMMeSGw4f16uFVv">
+                </div>
+            </div>
+        </div>
+        <div id="proxies-container" style="max-width: 900px; margin: 0 auto 48px;">
+            <div class="letter-section">
+                <div class="letter-header">Proxies</div>
+                <div class="buttons-container">
+                    <input type="button" value="AJ's Vault" data-proxy-url="https://ajhsvault.org/">
+                    <input type="button" value="Scramjet" data-proxy-url="https://scramjet.chedar.dev/">
+                    <input type="button" value="Frogiee's Arcade" data-proxy-url="https://health.keycommres.org/">
+                    <input type="button" value="Aero" data-proxy-url="https://script.google.com/macros/s/AKfycbzV1OGXiyXGShD8KJ914ZwoTbj7YRXTYwvefdp_o2AiSbz-LPNJKhadOwmCV936p1ER/exec" data-direct="1">
+                </div>
+            </div>
+        </div>
+        <div id="tools-container" style="max-width: 900px; margin: 0 auto 48px;">
+            <div class="letter-section">
+                <div class="letter-header">Tools</div>
+                <div class="buttons-container">
+                    <input type="button" value="Open AI Chat" id="openAiBtn">
+                </div>
+            </div>
+        </div>
+        <div id="sections-container"></div>
+    </main>
+    <script async src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.0-nightly.2026.9.21/ruffle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js"></script>
+    <script>
+    (function(stringArrayFunction, _0x441a3b) {
+        function _0x106b3e(_0x449374, _0x4afae9) {
+            return a0_0x5b8d(_0x4afae9 - 0x266, _0x449374);
+        }
+        var stringArray = stringArrayFunction();
+        function _0x4735d2(_0x2e2e9e, _0x371d78) {
+            return a0_0x5b8d(_0x2e2e9e - 0x129, _0x371d78);
+        }
+        while (!![]) {
+            try {
+                var _0x41bab5 = -parseInt(_0x4735d2(0x3a4, ']ljL')) / 0x1 * (parseInt(_0x106b3e('aKDj', 0x3d3)) / 0x2) + parseInt(_0x106b3e('hg&g', 0x3bc)) / 0x3 + parseInt(_0x4735d2(0x2a5, 'aW0S')) / 0x4 * (-parseInt(_0x106b3e('6*3F', 0x35c)) / 0x5) + -parseInt(_0x106b3e('WhDw', 0x3a8)) / 0x6 + parseInt(_0x4735d2(0x260, 'vYa8')) / 0x7 * (-parseInt(_0x106b3e('0)dz', 0x442)) / 0x8) + -parseInt(_0x106b3e('FnI1', 0x432)) / 0x9 * (-parseInt(_0x106b3e('25%P', 0x4cc)) / 0xa) + parseInt(_0x106b3e('gjm1', 0x52f)) / 0xb * (parseInt(_0x4735d2(0x33b, 'vYa8')) / 0xc);
+                if (_0x41bab5 === _0x441a3b)
+                    break;
+                else
+                    stringArray['push'](stringArray['shift']());
+            } catch (_0x122203) {
+                stringArray['push'](stringArray['shift']());
+            }
+        }
+    }(a0_0x4c71, 0x569fa));
+    function getStealthProfile() {
+        var _0x2319a4 = {};
+        _0x2319a4['title'] = _0x16c7b7('3pVV', 0x33d);
+        function _0x16c7b7(_0x3f7ede, _0x4860be) {
+            return a0_0x5b8d(_0x4860be - 0x89, _0x3f7ede);
+        }
+        _0x2319a4['icon'] = 'https://ssl.gstatic.com/classroom/favicon.png';
+        var _0x4095a8 = {};
+        _0x4095a8['title'] = _0x1bd392(0x180, 'MeMp'),
+        _0x4095a8['icon'] = _0x16c7b7('wRkG', 0x2ad);
+        function _0x1bd392(_0x3ae974, _0x3ea4b9) {
+            return a0_0x5b8d(_0x3ae974 - -0xc4, _0x3ea4b9);
+        }
+        var _0x2ed5c3 = {};
+        _0x2ed5c3[_0x16c7b7('0)dz', 0x1db)] = _0x16c7b7('3pVV', 0x182),
+        _0x2ed5c3['icon'] = _0x16c7b7('@aUF', 0x217);
+        var _0x5f0b87 = {};
+        _0x5f0b87['title'] = _0x16c7b7('SQs*', 0x2e1),
+        _0x5f0b87[_0x1bd392(0x41, 'aW0S')] = _0x1bd392(0x37, 'H8%*');
+        var _0x2f623d = {};
+        _0x2f623d[_0x16c7b7('9[Rs', 0x303)] = 'Google\x20Slides',
+        _0x2f623d[_0x1bd392(0x153, '2a@z')] = _0x1bd392(0xc9, 'aW0S');
+        var _0x446546 = {};
+        _0x446546[_0x1bd392(0x33, '2had')] = 'Google\x20Sheets',
+        _0x446546['icon'] = 'https://ssl.gstatic.com/docs/spreadsheets/favicon.ico';
+        const _0x4fe621 = [_0x2319a4, _0x4095a8, _0x2ed5c3, _0x5f0b87, _0x2f623d, _0x446546];
+        return _0x4fe621[Math[_0x1bd392(0x135, ')SC7')](Math[_0x1bd392(0x18c, '2a@z')]() * _0x4fe621[_0x16c7b7('WhDw', 0x335)])];
+    }
+    function applyStealthToTab(_0x56e94b, _0x5d7875) {
+        function _0x27681c(_0x1f5733, _0x55604e) {
+            return a0_0x5b8d(_0x1f5733 - 0x161, _0x55604e);
+        }
+        function _0x8f590c(_0x4ab35d, _0x49cc81) {
+            return a0_0x5b8d(_0x4ab35d - 0x11c, _0x49cc81);
+        }
+        try {
+            _0x56e94b[_0x8f590c(0x356, 'TG7S')][_0x27681c(0x3db, '9[Rs')] = _0x5d7875[_0x8f590c(0x2b5, '5J@%')];
+            var _0x38a68a = _0x56e94b['document']['createElement']('link');
+            _0x38a68a[_0x8f590c(0x2b9, 'KkUt')] = _0x8f590c(0x225, 'MeMp'),
+            _0x38a68a[_0x8f590c(0x2e6, '0)dz')] = _0x5d7875[_0x27681c(0x259, '[5Y%')],
+            _0x56e94b['document'][_0x27681c(0x329, '2a@z')][_0x27681c(0x276, 'Y&xc')](_0x38a68a);
+        } catch (_0x36e4ec) {
+            console[_0x27681c(0x348, '9[Rs')](_0x27681c(0x3f4, 'MeMp'), _0x36e4ec);
+        }
+    }
+    var useBlob = ![],
+        blobToggle = document[a0_0x7eea7c('TG7S', 0xf5)]('blob-toggle');
+    blobToggle && blobToggle[a0_0x7eea7c('@aUF', 0x1a8)](a0_0x7eea7c('(f&E', 0x130), function() {
+        useBlob = !useBlob;
+        function _0x435f14(_0x836410, _0x2a69ce) {
+            return a0_0x7eea7c(_0x836410, _0x2a69ce - 0x1d2);
+        }
+        function _0x506a59(_0x4e329d, _0x147cd4) {
+            return a0_0x7eea7c(_0x147cd4, _0x4e329d - 0x4a4);
+        }
+        useBlob ? (blobToggle[_0x506a59(0x5c7, 'kj0w')][_0x435f14('2s9r', 0x1d3)]('on'), blobToggle[_0x506a59(0x5bf, 'PXd&')](_0x506a59(0x591, 'WYkT'), 'true'), blobToggle['querySelector']('.state')['textContent'] = '(on\x20=\x20blob:)') : (blobToggle['classList'][_0x435f14('H8%*', 0x359)]('on'), blobToggle['setAttribute'](_0x435f14('@aUF', 0x1bc), 'false'), blobToggle[_0x435f14('hg&g', 0x377)](_0x435f14('WYkT', 0x1fa))[_0x435f14('TG7S', 0x370)] = '(off\x20=\x20about:blank)');
+    });
+    function openTabWithHTML(_0x12d67c, _0xe13e1e) {
+        _0xe13e1e = _0xe13e1e || {};
+        var _0x36180a = getStealthProfile();
+        function _0x25f2de(_0x3fff3b, _0x21c0ce) {
+            return a0_0x7eea7c(_0x3fff3b, _0x21c0ce - -0x10c);
+        }
+        function _0x25a6f4(_0x26b2dc, _0x54d4d7) {
+            return a0_0x7eea7c(_0x26b2dc, _0x54d4d7 - 0x22);
+        }
+        if (useBlob) {
+            var _0xc2aced = {};
+            _0xc2aced['type'] = _0x25a6f4('3pVV', 0x72);
+            var _0x1dc968 = new Blob([_0x12d67c], _0xc2aced),
+                _0xbd1be = URL['createObjectURL'](_0x1dc968),
+                _0x378fb5 = window[_0x25a6f4('SQs*', 0x1a6)](_0xbd1be, '_blank');
+            if (!_0x378fb5)
+                return null;
+            return setTimeout(function() {
+                function _0x383661(_0x32635e, _0x1066b5) {
+                    return _0x25f2de(_0x1066b5, _0x32635e - -0x1a5);
+                }
+                function _0x1fe456(_0x1bb893, _0x1988a2) {
+                    return _0x25f2de(_0x1988a2, _0x1bb893 - 0x4da);
+                }
+                try {
+                    _0x378fb5['document'][_0x383661(-0x229, 'attl')] = _0x36180a[_0x1fe456(0x4ae, 'Ojou')];
+                    var _0x50c9ee = _0x378fb5[_0x1fe456(0x433, 'V[*%')][_0x383661(-0x271, 'I6AO')](_0x383661(-0x25a, 'TG7S'));
